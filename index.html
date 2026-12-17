@@ -17,7 +17,6 @@
   <header class="topbar">
     <h1>Trip Speed</h1>
     <div class="topbar-right">
-      <span id="gpsStatus" class="gps-status" data-state="wait">Waiting for GPS…</span>
       <button id="tripsBtn" class="chip-btn" type="button">Trips</button>
     </div>
   </header>
@@ -28,7 +27,10 @@
         <span id="speedValue" class="speed-value">0.0</span>
         <span class="speed-unit">km/h</span>
       </div>
-      <div id="tripState" class="trip-state" data-state="idle">Trip not started</div>
+      <div class="speed-meta">
+        <span id="tripState" class="trip-state" data-state="idle">Trip not started</span>
+        <span id="gpsStatus" class="gps-status" data-state="wait">Waiting for GPS…</span>
+      </div>
     </section>
 
     <section class="stats" aria-label="Trip statistics">
