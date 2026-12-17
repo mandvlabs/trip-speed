@@ -3,7 +3,6 @@
 // ---- Settings ---------------------------------------------------------------
 const MOVING_THRESHOLD_KMH = 2;   // below this the device counts as stopped
 const MAX_ACCURACY_M = 35;        // fixes worse than this are not used for distance
-const GAUGE_SCALES = [40, 80, 160, 240, 320];
 
 // ---- Helpers ----------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
@@ -54,58 +53,8 @@ let lastPos = null;        // last fix of any kind (for display / bearing fallba
 let currentKmh = 0;
 let lastHeading = null;
 
-// ---- Gauge ------------------------------------------------------------------
-const G = { cx: 150, cy: 150, r: 112, start: -135, sweep: 270 };
-let gaugeMax = 0;
-
-function polar(angleDeg, r) {
-  const a = toRad(angleDeg);
-  return [G.cx + r * Math.sin(a), G.cy - r * Math.cos(a)];
-}
-
-function arcPath(fromDeg, toDegAngle, r) {
-  const [x1, y1] = polar(fromDeg, r);
-  const [x2, y2] = polar(toDegAngle, r);
-  const large = toDegAngle - fromDeg > 180 ? 1 : 0;
-  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
-}
-
-function buildGauge(max) {
-  gaugeMax = max;
-  $('gaugeTrack').setAttribute('d', arcPath(G.start, G.start + G.sweep, G.r));
-  const ticks = $('gaugeTicks');
-  ticks.innerHTML = '';
-  const ns = 'http://www.w3.org/2000/svg';
-  const minorCount = 40;
-  for (let i = 0; i <= minorCount; i++) {
-    const major = i % 5 === 0;
-    const ang = G.start + (G.sweep * i) / minorCount;
-    const [x1, y1] = polar(ang, G.r - 14);
-    const [x2, y2] = polar(ang, G.r - (major ? 28 : 21));
-    const line = document.createElementNS(ns, 'line');
-    line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-    line.setAttribute('x2', x2); line.setAttribute('y2', y2);
-    line.setAttribute('class', major ? 'tick major' : 'tick');
-    ticks.appendChild(line);
-    if (major) {
-      const [lx, ly] = polar(ang, G.r - 42);
-      const t = document.createElementNS(ns, 'text');
-      t.setAttribute('x', lx); t.setAttribute('y', ly);
-      t.setAttribute('class', 'tick-label');
-      t.textContent = Math.round((max * i) / minorCount);
-      ticks.appendChild(t);
-    }
-  }
-}
-
-function renderGauge(kmh) {
-  const needed = Math.max(kmh, trip.maxKmh) * 1.05;
-  const scale = GAUGE_SCALES.find((s) => s >= needed) || GAUGE_SCALES[GAUGE_SCALES.length - 1];
-  if (scale !== gaugeMax) buildGauge(scale);
-  const frac = Math.min(kmh / gaugeMax, 1);
-  const ang = G.start + G.sweep * frac;
-  $('gaugeFill').setAttribute('d', frac > 0.002 ? arcPath(G.start, ang, G.r) : '');
-  $('needle').style.transform = `rotate(${ang}deg)`;
+// ---- Speed readout ---------------------------------------------------------
+function renderSpeed(kmh) {
   $('speedValue').textContent = kmh < 10 ? kmh.toFixed(1) : Math.round(kmh);
 }
 
@@ -262,7 +211,7 @@ function resetTrip() {
 
 // ---- Rendering --------------------------------------------------------------
 function render() {
-  renderGauge(currentKmh);
+  renderSpeed(currentKmh);
 
   const movingH = trip.movingMs / 3600000;
   const avg = movingH > 0 ? trip.distanceM / 1000 / movingH : 0;
@@ -306,7 +255,6 @@ $('startBtn').addEventListener('click', startOrPause);
 $('resetBtn').addEventListener('click', resetTrip);
 setInterval(() => { if (trip.status === 'running') $('totalTime').textContent = fmtDuration(totalMs()); }, 1000);
 
-buildGauge(GAUGE_SCALES[1]);
 initMap();
 render();
 startWatching();

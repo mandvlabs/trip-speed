@@ -20,18 +20,11 @@
   </header>
 
   <main class="layout">
-    <section class="gauge-card card" aria-label="Current speed">
-      <svg id="gauge" viewBox="0 0 300 270" role="img" aria-labelledby="speedValue">
-        <path id="gaugeTrack" class="gauge-track" />
-        <path id="gaugeFill" class="gauge-fill" />
-        <g id="gaugeTicks"></g>
-        <g id="needle" class="needle">
-          <line x1="150" y1="150" x2="150" y2="44" />
-          <circle cx="150" cy="150" r="9" />
-        </g>
-        <text id="speedValue" x="150" y="212" class="speed-value">0</text>
-        <text x="150" y="238" class="speed-unit">km/h</text>
-      </svg>
+    <section class="speed-card card" aria-label="Current speed">
+      <div class="speed-readout" aria-live="off">
+        <span id="speedValue" class="speed-value">0.0</span>
+        <span class="speed-unit">km/h</span>
+      </div>
       <div id="tripState" class="trip-state" data-state="idle">Trip not started</div>
     </section>
 

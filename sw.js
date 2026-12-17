@@ -1,6 +1,6 @@
 // Caches the app shell so the speedometer opens without a network connection.
 // Map tiles are not cached (they still need a connection).
-const CACHE = 'trip-speed-v1';
+const CACHE = 'trip-speed-v2';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icon.svg', 'icon-192.png', 'icon-512.png',

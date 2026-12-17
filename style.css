@@ -59,9 +59,9 @@ body {
 @media (min-width: 900px) {
   .layout {
     grid-template-columns: 380px 1fr;
-    grid-template-areas: "gauge map" "stats map";
+    grid-template-areas: "speed map" "stats map";
   }
-  .gauge-card { grid-area: gauge; }
+  .speed-card { grid-area: speed; }
   .stats { grid-area: stats; }
   .map-card { grid-area: map; min-height: 600px; }
 }
@@ -70,19 +70,17 @@ body {
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
 }
 
-.gauge-card { padding: 8px 8px 14px; text-align: center; }
-#gauge { width: 100%; max-width: 360px; display: block; margin: 0 auto; }
-.gauge-track { fill: none; stroke: var(--track); stroke-width: 16; stroke-linecap: round; }
-.gauge-fill { fill: none; stroke: var(--accent); stroke-width: 16; stroke-linecap: round; transition: d .35s ease; }
-.tick { stroke: var(--muted); stroke-width: 1.5; }
-.tick.major { stroke: var(--text); stroke-width: 2.5; }
-.tick-label { fill: var(--muted); font-size: 12px; text-anchor: middle; dominant-baseline: middle; font-variant-numeric: tabular-nums; }
-.needle { transition: transform .35s ease; transform-origin: 150px 150px; }
-.needle line { stroke: var(--warn); stroke-width: 4; stroke-linecap: round; }
-.needle circle { fill: var(--text); }
-.speed-value { fill: var(--text); font-size: 54px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
-.speed-unit { fill: var(--muted); font-size: 15px; text-anchor: middle; }
-.trip-state { font-size: 13px; color: var(--muted); }
+.speed-card {
+  padding: 10px 16px 12px; text-align: center;
+  width: 100%; max-width: 280px; justify-self: center;
+}
+.speed-readout { display: flex; align-items: baseline; justify-content: center; gap: 8px; line-height: 1; }
+.speed-value {
+  font-size: 72px; font-weight: 750; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; color: var(--text);
+}
+.speed-unit { font-size: 18px; font-weight: 600; color: var(--muted); }
+.trip-state { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .trip-state[data-state="running"] { color: var(--ok); }
 .trip-state[data-state="paused"] { color: #f5a524; }
 
