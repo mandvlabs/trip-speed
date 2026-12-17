@@ -17,6 +17,7 @@
   <header class="topbar">
     <h1>Trip Speed</h1>
     <div class="topbar-right">
+      <button id="mapBtn" class="chip-btn" type="button">Map</button>
       <button id="tripsBtn" class="chip-btn" type="button">Trips</button>
     </div>
   </header>
@@ -45,11 +46,6 @@
       <div class="stat card"><span class="label">GPS accuracy</span><span class="value"><span id="accuracy">—</span><small>m</small></span></div>
     </section>
 
-    <section class="map-card card" aria-label="Map">
-      <div id="map"></div>
-      <button id="offlineBtn" class="map-btn offline" type="button" title="Offline maps">⤓</button>
-      <button id="recenterBtn" class="map-btn recenter" type="button" title="Follow my position">◎</button>
-    </section>
   </main>
 
   <nav class="controls">
@@ -58,6 +54,19 @@
   </nav>
 
   <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Live map -->
+  <section id="mapPanel" class="panel map-panel" hidden aria-label="Map">
+    <header class="panel-head">
+      <h2>Map</h2>
+      <button class="chip-btn" type="button" data-close>Close</button>
+    </header>
+    <div class="map-card card">
+      <div id="map"></div>
+      <button id="offlineBtn" class="map-btn offline" type="button" title="Offline maps">⤓</button>
+      <button id="recenterBtn" class="map-btn recenter" type="button" title="Follow my position">◎</button>
+    </div>
+  </section>
 
   <!-- Trip history -->
   <section id="tripsPanel" class="panel" hidden aria-label="Saved trips">

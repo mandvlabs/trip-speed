@@ -62,7 +62,14 @@ const LiveMap = (() => {
     marker.setRotation(heading ?? 0);
   }
 
-  return { init, update, get map() { return map; } };
+  // The map lives on its own screen: fix its size and jump to the current position when shown.
+  function shown() {
+    if (!map) return;
+    map.resize();
+    if (follow && lastPos) map.jumpTo({ center: [lastPos.lon, lastPos.lat] });
+  }
+
+  return { init, update, shown, get map() { return map; } };
 })();
 
 // ---- Route map for a saved trip ---------------------------------------------

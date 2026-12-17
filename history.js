@@ -116,6 +116,12 @@ async function deleteTrip() {
   showTrips();
 }
 
+// ---- Live map screen ----------------------------------------------------------
+function showMap() {
+  openPanel('mapPanel');
+  LiveMap.shown();
+}
+
 // ---- Offline maps panel -------------------------------------------------------
 let offlinePlan = null;
 
@@ -178,7 +184,11 @@ async function clearOfflineMaps() {
 // ---- Wiring -------------------------------------------------------------------
 document.getElementById('tripsBtn').addEventListener('click', showTrips);
 document.getElementById('offlineBtn').addEventListener('click', showOffline);
-document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closePanels));
+document.getElementById('mapBtn').addEventListener('click', showMap);
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
+  // The offline panel is opened from the map, so closing it goes back to the map.
+  if (!document.getElementById('offlinePanel').hidden) showMap(); else closePanels();
+}));
 document.getElementById('detailBack').addEventListener('click', showTrips);
 document.getElementById('gpxBtn').addEventListener('click', exportGpx);
 document.getElementById('deleteTripBtn').addEventListener('click', deleteTrip);

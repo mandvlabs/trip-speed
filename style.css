@@ -55,17 +55,9 @@ body {
 .layout {
   display: grid; gap: 12px; padding: 0 12px;
   grid-template-columns: 1fr;
-  max-width: 1200px; margin: 0 auto;
+  max-width: 720px; margin: 0 auto;
 }
-@media (min-width: 900px) {
-  .layout {
-    grid-template-columns: 380px 1fr;
-    grid-template-areas: "speed map" "stats map";
-  }
-  .speed-card { grid-area: speed; }
-  .stats { grid-area: stats; }
-  .map-card { grid-area: map; min-height: 600px; }
-}
+
 
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
@@ -98,7 +90,10 @@ body {
 .heading-arrow { display: inline-block; margin-left: 8px; color: var(--accent); transition: transform .35s ease; }
 .heading-arrow.hidden { visibility: hidden; }
 
-.map-card { position: relative; overflow: hidden; min-height: 320px; }
+.map-card { position: relative; overflow: hidden; }
+.panel.map-panel:not([hidden]) { display: flex; flex-direction: column; }
+.map-panel .panel-head, .map-panel .map-card { width: 100%; }
+.map-panel .map-card { flex: 1; min-height: 300px; }
 #map { position: absolute; inset: 0; }
 .map-btn {
   position: absolute; right: 10px; z-index: 5;
@@ -106,8 +101,8 @@ body {
   background: var(--card); color: var(--accent); font-size: 22px; cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,.2);
 }
-.map-btn.recenter { bottom: 34px; }
-.map-btn.offline { bottom: 88px; font-size: 20px; }
+.map-btn.recenter { bottom: 56px; }
+.map-btn.offline { bottom: 110px; font-size: 20px; }
 .map-btn.recenter.following { background: var(--accent); color: #fff; }
 .map-msg { padding: 16px; color: var(--muted); }
 
