@@ -157,6 +157,31 @@ async function showOffline() {
     btn.disabled = false;
   }
   renderAreas();
+  updateOfflineStatus();
+}
+
+// Is the area on the map stored for offline use? Checks all zoom levels when the area
+// is small enough to download in one go, otherwise only what is drawn at the current zoom.
+async function updateOfflineStatus() {
+  const el = document.getElementById('offlineStatus');
+  el.dataset.state = 'checking';
+  el.textContent = 'Checking what is stored…';
+  const full = offlinePlan && offlinePlan.tileCount <= OFFLINE_LIMITS.tiles;
+  const urls = full ? offlinePlan.urls.slice(0, offlinePlan.tileCount) : OfflineMaps.viewTileUrls();
+  if (!urls || !urls.length) { el.textContent = ''; return; }
+  const { stored, total } = await OfflineMaps.coverage(urls);
+  const where = full ? 'at all zoom levels' : 'at the current zoom';
+  if (stored === total) {
+    el.dataset.state = 'full';
+    el.textContent = `✓ This area is available offline ${where}.`;
+  } else if (stored) {
+    el.dataset.state = 'part';
+    el.textContent = `Partly available offline ${where}: ${stored.toLocaleString()} of ${total.toLocaleString()} map tiles stored.`;
+  } else {
+    el.dataset.state = 'none';
+    el.textContent = `This area is not stored for offline use yet.`;
+  }
+  if (full && stored === total) document.getElementById('offlineDownloadBtn').disabled = true;
 }
 
 async function renderAreas() {
@@ -175,8 +200,10 @@ async function startOfflineDownload() {
   const prog = document.getElementById('offlineProgress');
   const bar = prog.querySelector('progress');
   const txt = prog.querySelector('span');
+  const cancelBtn = document.getElementById('offlineCancelBtn');
   btn.disabled = true;
   prog.hidden = false;
+  cancelBtn.hidden = false;
   requestPersistentStorage();
   const r = await OfflineMaps.download(offlinePlan, (done, total, bytes) => {
     bar.max = total; bar.value = done;
@@ -187,13 +214,17 @@ async function startOfflineDownload() {
     r.stopReason === 'size' ? 'Stopped at the 50 MB limit. Zoom in and download the rest as a separate area.' :
     r.failed ? `Done, but ${r.failed} files failed. Run the download again to fill the gaps.` :
     `Done: ${(r.bytes / 1048576).toFixed(1)} MB downloaded. This area works offline.`;
+  cancelBtn.hidden = true;
   renderAreas();
+  updateOfflineStatus();
 }
 
 async function clearOfflineMaps() {
   if (!confirm('Delete all downloaded and cached map data from this phone?')) return;
   await OfflineMaps.clearAll();
   renderAreas();
+  updateOfflineStatus();
+  document.getElementById('offlineDownloadBtn').disabled = !offlinePlan || offlinePlan.tileCount > OFFLINE_LIMITS.tiles;
 }
 
 // ---- Wiring -------------------------------------------------------------------

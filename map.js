@@ -2,7 +2,7 @@
 // Live map (MapLibre + OpenFreeMap vector tiles) and offline area downloads.
 
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-const TILE_CACHE = 'ofm-tiles';                 // must match sw.js
+const TILE_CACHE = TileCache.NAME;             // shared with sw.js (tilecache.js)
 const OFFLINE_LIMITS = { tiles: 3000, bytes: 50 * 1024 * 1024, parallel: 4 }; // OpenFreeMap terms
 // Glyph ranges to keep offline: Latin, Latin extended, Cyrillic, punctuation.
 const GLYPH_RANGES = ['0-255', '256-511', '1024-1279', '8192-8447'];
@@ -26,6 +26,7 @@ const LiveMap = (() => {
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
     map.on('dragstart', () => setFollow(false));
+    map.on('moveend', () => scheduleOfflineCheck());
     map.on('load', () => {
       ready = true;
       if (pendingPos) update(pendingPos.pos, pendingPos.heading);
@@ -67,9 +68,28 @@ const LiveMap = (() => {
     if (!map) return;
     map.resize();
     if (follow && lastPos) map.jumpTo({ center: [lastPos.lon, lastPos.lat] });
+    scheduleOfflineCheck();
   }
 
-  return { init, update, shown, get map() { return map; } };
+  // Badge on the map: is what is on screen stored for use without internet?
+  let checkTimer = null;
+  function scheduleOfflineCheck() {
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(updateOfflineBadge, 400);
+  }
+  async function updateOfflineBadge() {
+    const badge = document.getElementById('offlineBadge');
+    if (!badge || document.getElementById('mapPanel').hidden) return;
+    const urls = OfflineMaps.viewTileUrls();
+    if (!urls) { badge.hidden = true; return; }
+    const { stored, total } = await OfflineMaps.coverage(urls);
+    badge.hidden = false;
+    badge.dataset.state = stored === total ? 'full' : stored ? 'part' : 'none';
+    badge.textContent = stored === total ? 'This view works offline'
+      : stored ? `This view partly offline (${stored}/${total})` : 'This view not stored offline';
+  }
+
+  return { init, update, shown, refreshOfflineBadge: scheduleOfflineCheck, get map() { return map; } };
 })();
 
 // ---- Route map for a saved trip ---------------------------------------------
@@ -104,6 +124,14 @@ const OfflineMaps = (() => {
     return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z);
   };
 
+  // The map's style and its vector tile source (with the current tile address) are known.
+  function sourceReady(map) {
+    try {
+      const s = map && map.getSource('openmaptiles');
+      return !!(s && s.tiles && s.tiles.length && map.getStyle());
+    } catch (_) { return false; }
+  }
+
   function tileUrlsFor(bounds, template, minZ, maxZ) {
     const urls = [];
     for (let z = minZ; z <= maxZ; z++) {
@@ -121,7 +149,7 @@ const OfflineMaps = (() => {
   // Every URL the map needs to draw the visible area at all zoom levels.
   function plan() {
     const map = LiveMap.map;
-    if (!map || !map.isStyleLoaded()) return null;
+    if (!sourceReady(map)) return null;   // not isStyleLoaded(): that is false while tiles load
     const style = map.getStyle();
     const bounds = map.getBounds();
     const urls = [];
@@ -152,6 +180,7 @@ const OfflineMaps = (() => {
   async function download(p, onProgress) {
     abortCtl = new AbortController();
     const cache = await caches.open(TILE_CACHE);
+    const viaWorker = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
     let done = 0, bytes = 0, failed = 0, i = 0;
     let stopReason = null;
 
@@ -159,12 +188,13 @@ const OfflineMaps = (() => {
       while (i < p.urls.length && !stopReason) {
         const url = p.urls[i++];
         try {
-          if (!(await cache.match(url, { ignoreVary: true }))) {
+          const hit = await TileCache.lookup(cache, url);
+          if (!hit || !hit.current) {
             const res = await fetch(url, { signal: abortCtl.signal, mode: 'cors' });
             if (res.ok) {
-              const blob = await res.clone().blob();
-              bytes += blob.size;
-              await cache.put(url, res);
+              // The service worker stores what passes through it; without one, store it here.
+              const size = viaWorker ? (await res.blob()).size : await TileCache.store(cache, url, res);
+              if (!viaWorker || res.headers.get('x-sw-cache') !== 'hit') bytes += size;
               if (bytes > OFFLINE_LIMITS.bytes) stopReason = 'size';
             } else if (res.status !== 204 && res.status !== 404) failed++;
           }
@@ -206,5 +236,23 @@ const OfflineMaps = (() => {
     } catch (_) { return 0; }
   }
 
-  return { plan, download, cancel, savedAreas, clearAll, storageUsed };
+  // How much of a set of tile addresses is stored (any map version).
+  async function coverage(urls) {
+    const cache = await caches.open(TILE_CACHE);
+    let stored = 0;
+    for (const u of urls) if (await TileCache.has(cache, u)) stored++;
+    return { stored, total: urls.length };
+  }
+
+  // Vector tiles the map uses to draw what is on screen right now.
+  function viewTileUrls() {
+    const map = LiveMap.map;
+    if (!sourceReady(map)) return null;
+    const s = map.getSource('openmaptiles');
+    if (!s || !s.tiles || !s.tiles.length) return null;
+    const z = Math.max(0, Math.min(Math.floor(map.getZoom()), s.maxzoom ?? 14, 14));
+    return tileUrlsFor(map.getBounds(), s.tiles[0], z, z);
+  }
+
+  return { plan, download, cancel, savedAreas, clearAll, storageUsed, coverage, viewTileUrls };
 })();

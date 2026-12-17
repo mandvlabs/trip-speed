@@ -213,3 +213,24 @@ body.panel-open { overflow: hidden; }
   width: 14px; height: 14px; border-radius: 50%; background: var(--text);
   border: 3px solid var(--card); box-shadow: 0 0 0 1px rgba(0,0,0,.25);
 }
+
+/* ---- Offline-ready indicators ---- */
+.offline-badge {
+  position: absolute; right: 10px; top: 10px; z-index: 5;
+  font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.offline-badge::before, .offline-status::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin-right: 6px; background: var(--muted);
+}
+.offline-badge[data-state="full"]::before, .offline-status[data-state="full"]::before { background: var(--ok); }
+.offline-badge[data-state="part"]::before, .offline-status[data-state="part"]::before { background: #f5a524; }
+.offline-badge[data-state="none"]::before, .offline-status[data-state="none"]::before { background: var(--warn); }
+.offline-status {
+  padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+  font-weight: 600;
+}
+.offline-status[data-state="full"]::before { display: none; }
+.offline-status[data-state="full"] { color: var(--ok); }

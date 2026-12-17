@@ -63,6 +63,7 @@
     </header>
     <div class="map-card card">
       <div id="map"></div>
+      <div id="offlineBadge" class="offline-badge" hidden></div>
       <button id="offlineBtn" class="map-btn offline" type="button" title="Offline maps">⤓</button>
       <button id="recenterBtn" class="map-btn recenter" type="button" title="Follow my position">◎</button>
     </div>
@@ -103,6 +104,7 @@
       <h2>Offline maps</h2>
       <button class="chip-btn" type="button" data-close>Close</button>
     </header>
+    <p id="offlineStatus" class="offline-status" data-state="checking">Checking what is stored…</p>
     <p id="offlineInfo"></p>
     <div class="panel-actions">
       <button id="offlineDownloadBtn" class="btn primary" type="button">Download this area</button>
@@ -119,6 +121,7 @@
   </section>
 
   <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+  <script src="tilecache.js"></script>
   <script src="store.js"></script>
   <script src="map.js"></script>
   <script src="app.js"></script>
