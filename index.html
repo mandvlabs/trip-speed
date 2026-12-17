@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1216">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Trip Speed</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Trip Speed</h1>
+    <span id="gpsStatus" class="gps-status" data-state="wait">Waiting for GPS…</span>
+  </header>
+
+  <main class="layout">
+    <section class="gauge-card card" aria-label="Current speed">
+      <svg id="gauge" viewBox="0 0 300 270" role="img" aria-labelledby="speedValue">
+        <path id="gaugeTrack" class="gauge-track" />
+        <path id="gaugeFill" class="gauge-fill" />
+        <g id="gaugeTicks"></g>
+        <g id="needle" class="needle">
+          <line x1="150" y1="150" x2="150" y2="44" />
+          <circle cx="150" cy="150" r="9" />
+        </g>
+        <text id="speedValue" x="150" y="212" class="speed-value">0</text>
+        <text x="150" y="238" class="speed-unit">km/h</text>
+      </svg>
+      <div id="tripState" class="trip-state" data-state="idle">Trip not started</div>
+    </section>
+
+    <section class="stats" aria-label="Trip statistics">
+      <div class="stat card"><span class="label">Average speed</span><span class="value"><span id="avgSpeed">0.0</span><small>km/h</small></span></div>
+      <div class="stat card"><span class="label">Max speed</span><span class="value"><span id="maxSpeed">0.0</span><small>km/h</small></span></div>
+      <div class="stat card"><span class="label">Moving time</span><span class="value" id="movingTime">0:00:00</span></div>
+      <div class="stat card"><span class="label">Total time</span><span class="value" id="totalTime">0:00:00</span></div>
+      <div class="stat card"><span class="label">Heading</span><span class="value"><span id="heading">—</span><span id="headingArrow" class="heading-arrow" aria-hidden="true">➤</span></span></div>
+      <div class="stat card"><span class="label">Altitude</span><span class="value"><span id="altitude">—</span><small>m</small></span></div>
+      <div class="stat card wide"><span class="label">Location (Long;Lat)</span><span class="value mono" id="lonlat">—</span></div>
+      <div class="stat card"><span class="label">Distance</span><span class="value"><span id="distance">0.00</span><small>km</small></span></div>
+      <div class="stat card"><span class="label">GPS accuracy</span><span class="value"><span id="accuracy">—</span><small>m</small></span></div>
+    </section>
+
+    <section class="map-card card" aria-label="Map">
+      <div id="map"></div>
+      <button id="recenterBtn" class="recenter" type="button" title="Follow my position">◎</button>
+    </section>
+  </main>
+
+  <nav class="controls">
+    <button id="startBtn" class="btn primary" type="button">Start</button>
+    <button id="resetBtn" class="btn" type="button" disabled>Reset</button>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
