@@ -3,6 +3,8 @@
 // ---- Settings ---------------------------------------------------------------
 const MOVING_THRESHOLD_KMH = 2;   // below this the device counts as stopped
 const MAX_ACCURACY_M = 35;        // fixes worse than this are not used for distance
+const ROUTE_POINT_MIN_M = 5;      // store a route point once you have moved this far
+const SAVE_EVERY_MS = 5000;       // how often the running trip is saved to the phone
 
 // ---- Helpers ----------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
@@ -47,6 +49,8 @@ const trip = {
   distanceM: 0,
   maxKmh: 0,
   lastFix: null,           // last fix used for trip accounting
+  startedAt: 0,            // wall-clock time of the first Start
+  points: [],              // recorded route: {lat, lon, alt, t, kmh}
 };
 
 let lastPos = null;        // last fix of any kind (for display / bearing fallback)
@@ -56,49 +60,6 @@ let lastHeading = null;
 // ---- Speed readout ---------------------------------------------------------
 function renderSpeed(kmh) {
   $('speedValue').textContent = kmh < 10 ? kmh.toFixed(1) : Math.round(kmh);
-}
-
-// ---- Map --------------------------------------------------------------------
-let map = null, marker = null, accuracyCircle = null, follow = true;
-
-function initMap() {
-  if (!window.L) {
-    $('map').innerHTML = '<p style="padding:16px;color:var(--muted)">Map could not load (offline?). Stats still work.</p>';
-    return;
-  }
-  map = L.map('map', { zoomControl: true, attributionControl: true }).setView([0, 0], 2);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors',
-  }).addTo(map);
-  map.on('dragstart', () => setFollow(false));
-  $('recenterBtn').addEventListener('click', () => {
-    setFollow(true);
-    if (lastPos) map.setView([lastPos.lat, lastPos.lon], Math.max(map.getZoom(), 16));
-  });
-  setFollow(true);
-}
-
-function setFollow(on) {
-  follow = on;
-  $('recenterBtn').classList.toggle('following', on);
-}
-
-function updateMap(pos, heading) {
-  if (!map) return;
-  const ll = [pos.lat, pos.lon];
-  const html = `<div class="pos-marker" style="transform:rotate(${heading ?? 0}deg)">` +
-    (heading != null ? '<div class="arrow"></div>' : '') + '<div class="dot"></div></div>';
-  const icon = L.divIcon({ className: '', html, iconSize: [28, 28], iconAnchor: [14, 14] });
-  if (!marker) {
-    marker = L.marker(ll, { icon, interactive: false }).addTo(map);
-    accuracyCircle = L.circle(ll, { radius: pos.acc || 0, weight: 1, fillOpacity: 0.1 }).addTo(map);
-    map.setView(ll, 16);
-  } else {
-    marker.setLatLng(ll).setIcon(icon);
-    accuracyCircle.setLatLng(ll).setRadius(pos.acc || 0);
-    if (follow) map.panTo(ll, { animate: true });
-  }
 }
 
 // ---- Location handling ------------------------------------------------------
@@ -129,7 +90,7 @@ function onPosition(p) {
   setGps(pos.acc <= MAX_ACCURACY_M ? 'ok' : 'weak',
     pos.acc <= MAX_ACCURACY_M ? 'GPS OK' : 'GPS weak');
   render();
-  updateMap(pos, lastHeading);
+  LiveMap.update(pos, lastHeading);
 }
 
 function accountTrip(pos, kmh, moving) {
@@ -141,6 +102,55 @@ function accountTrip(pos, kmh, moving) {
   }
   if (pos.acc <= MAX_ACCURACY_M && kmh > trip.maxKmh) trip.maxKmh = kmh;
   trip.lastFix = pos;
+
+  const lastPt = trip.points[trip.points.length - 1];
+  if (pos.acc <= MAX_ACCURACY_M && (!lastPt || haversine(lastPt, pos) >= ROUTE_POINT_MIN_M)) {
+    trip.points.push({ lat: pos.lat, lon: pos.lon, alt: pos.alt, t: pos.t, kmh: Math.round(kmh * 10) / 10 });
+  }
+  saveActiveTrip();
+}
+
+// ---- Saving on the phone ----------------------------------------------------
+let lastSave = 0;
+function saveActiveTrip(force) {
+  if (trip.status === 'idle') return;
+  const now = Date.now();
+  if (!force && now - lastSave < SAVE_EVERY_MS) return;
+  lastSave = now;
+  DB.put('state', {
+    key: 'activeTrip',
+    savedAt: now,
+    elapsedMs: totalMs(),
+    movingMs: trip.movingMs,
+    distanceM: trip.distanceM,
+    maxKmh: trip.maxKmh,
+    startedAt: trip.startedAt,
+    points: trip.points,
+  }).catch(() => {});
+}
+
+// If the app was closed or killed during a trip, bring the trip back (paused).
+async function restoreActiveTrip() {
+  try {
+    const s = await DB.get('state', 'activeTrip');
+    if (!s || trip.status !== 'idle') return;
+    Object.assign(trip, {
+      status: 'paused', elapsedBefore: s.elapsedMs, movingMs: s.movingMs,
+      distanceM: s.distanceM, maxKmh: s.maxKmh, startedAt: s.startedAt,
+      points: s.points || [], lastFix: null,
+    });
+    render();
+    toast('Your unfinished trip was restored. Press Resume to continue.');
+  } catch (_) { /* ignore */ }
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 5000);
 }
 
 function onPositionError(err) {
@@ -178,6 +188,7 @@ async function keepAwake(on) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && trip.status === 'running') keepAwake(true);
+  if (document.visibilityState === 'hidden') saveActiveTrip(true);
 });
 
 function totalMs() {
@@ -191,22 +202,47 @@ function startOrPause() {
     trip.lastFix = null;
     keepAwake(false);
   } else {
+    if (trip.status === 'idle') { trip.startedAt = Date.now(); requestPersistentStorage(); }
     trip.segmentStart = Date.now();
     trip.status = 'running';
     trip.lastFix = null;   // do not count distance travelled while paused
     keepAwake(true);
   }
   render();
+  saveActiveTrip(true);
 }
 
-function resetTrip() {
-  if (trip.status === 'running' && !confirm('Reset the current trip?')) return;
+async function finishTrip() {
+  const hasData = trip.distanceM > 0 || trip.movingMs > 0;
+  if (!confirm(hasData ? 'Finish and save this trip?' : 'Nothing was recorded. Clear this trip?')) return;
+  const total = totalMs();
+  if (hasData) {
+    const movingH = trip.movingMs / 3600000;
+    try {
+      await DB.put('trips', {
+        id: trip.startedAt,
+        startedAt: trip.startedAt,
+        endedAt: Date.now(),
+        distanceM: trip.distanceM,
+        movingMs: trip.movingMs,
+        totalMs: total,
+        maxKmh: trip.maxKmh,
+        avgKmh: movingH > 0 ? trip.distanceM / 1000 / movingH : 0,
+        points: trip.points,
+      });
+    } catch (e) {
+      alert('The trip could not be saved: ' + e.message);
+      return;
+    }
+  }
+  await DB.delete('state', 'activeTrip').catch(() => {});
   Object.assign(trip, {
     status: 'idle', segmentStart: 0, elapsedBefore: 0, movingMs: 0,
-    distanceM: 0, maxKmh: 0, lastFix: null,
+    distanceM: 0, maxKmh: 0, lastFix: null, startedAt: 0, points: [],
   });
   keepAwake(false);
   render();
+  if (hasData) toast('Trip saved. Open Trips to see it.');
 }
 
 // ---- Rendering --------------------------------------------------------------
@@ -247,17 +283,18 @@ function render() {
     btn.classList.remove('pause');
     stateEl.textContent = trip.status === 'paused' ? 'Trip paused' : 'Trip not started';
   }
-  $('resetBtn').disabled = trip.status === 'idle';
+  $('finishBtn').disabled = trip.status === 'idle';
 }
 
 // ---- Boot -------------------------------------------------------------------
 $('startBtn').addEventListener('click', startOrPause);
-$('resetBtn').addEventListener('click', resetTrip);
+$('finishBtn').addEventListener('click', finishTrip);
 setInterval(() => { if (trip.status === 'running') $('totalTime').textContent = fmtDuration(totalMs()); }, 1000);
 
-initMap();
+LiveMap.init();
 render();
 startWatching();
+restoreActiveTrip();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});

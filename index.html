@@ -10,13 +10,16 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
     <h1>Trip Speed</h1>
-    <span id="gpsStatus" class="gps-status" data-state="wait">Waiting for GPS…</span>
+    <div class="topbar-right">
+      <span id="gpsStatus" class="gps-status" data-state="wait">Waiting for GPS…</span>
+      <button id="tripsBtn" class="chip-btn" type="button">Trips</button>
+    </div>
   </header>
 
   <main class="layout">
@@ -42,16 +45,66 @@
 
     <section class="map-card card" aria-label="Map">
       <div id="map"></div>
-      <button id="recenterBtn" class="recenter" type="button" title="Follow my position">◎</button>
+      <button id="offlineBtn" class="map-btn offline" type="button" title="Offline maps">⤓</button>
+      <button id="recenterBtn" class="map-btn recenter" type="button" title="Follow my position">◎</button>
     </section>
   </main>
 
   <nav class="controls">
     <button id="startBtn" class="btn primary" type="button">Start</button>
-    <button id="resetBtn" class="btn" type="button" disabled>Reset</button>
+    <button id="finishBtn" class="btn" type="button" disabled>Finish</button>
   </nav>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Trip history -->
+  <section id="tripsPanel" class="panel" hidden aria-label="Saved trips">
+    <header class="panel-head">
+      <h2>Saved trips</h2>
+      <button class="chip-btn" type="button" data-close>Close</button>
+    </header>
+    <div id="tripList" class="trip-list"></div>
+  </section>
+
+  <section id="tripDetail" class="panel" hidden aria-label="Trip details">
+    <header class="panel-head">
+      <button id="detailBack" class="chip-btn" type="button">‹ Trips</button>
+      <h2 id="detailTitle">Trip</h2>
+      <button class="chip-btn" type="button" data-close>Close</button>
+    </header>
+    <div id="detailMap" class="detail-map card"></div>
+    <div id="detailStats" class="stats"></div>
+    <div class="panel-actions">
+      <button id="gpxBtn" class="btn primary" type="button">Export GPX</button>
+      <button id="deleteTripBtn" class="btn danger" type="button">Delete</button>
+    </div>
+  </section>
+
+  <!-- Offline maps -->
+  <section id="offlinePanel" class="panel" hidden aria-label="Offline maps">
+    <header class="panel-head">
+      <h2>Offline maps</h2>
+      <button class="chip-btn" type="button" data-close>Close</button>
+    </header>
+    <p id="offlineInfo"></p>
+    <div class="panel-actions">
+      <button id="offlineDownloadBtn" class="btn primary" type="button">Download this area</button>
+    </div>
+    <div id="offlineProgress" class="offline-progress" hidden>
+      <progress value="0" max="1"></progress>
+      <span></span>
+      <button id="offlineCancelBtn" class="chip-btn" type="button">Cancel</button>
+    </div>
+    <h3>On this phone</h3>
+    <ul id="offlineAreas" class="area-list"></ul>
+    <p class="muted small">Areas you look at on the map are also kept automatically. Map data © OpenFreeMap, OpenMapTiles, OpenStreetMap contributors.</p>
+    <button id="offlineClearBtn" class="btn danger" type="button">Delete all map data</button>
+  </section>
+
+  <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+  <script src="store.js"></script>
+  <script src="map.js"></script>
   <script src="app.js"></script>
+  <script src="history.js"></script>
 </body>
 </html>

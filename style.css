@@ -25,7 +25,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; }
+body { min-height: 100%; }
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
@@ -96,26 +97,28 @@ body {
 
 .map-card { position: relative; overflow: hidden; min-height: 320px; }
 #map { position: absolute; inset: 0; }
-.recenter {
-  position: absolute; right: 10px; bottom: 10px; z-index: 500;
+.map-btn {
+  position: absolute; right: 10px; z-index: 5;
   width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border);
   background: var(--card); color: var(--accent); font-size: 22px; cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,.2);
 }
-.recenter.following { background: var(--accent); color: #fff; }
+.map-btn.recenter { bottom: 34px; }
+.map-btn.offline { bottom: 88px; font-size: 20px; }
+.map-btn.recenter.following { background: var(--accent); color: #fff; }
+.map-msg { padding: 16px; color: var(--muted); }
 
-.pos-marker {
-  width: 28px; height: 28px; display: grid; place-items: center;
-}
+.pos-marker { width: 28px; height: 28px; position: relative; display: grid; place-items: center; }
 .pos-marker .dot {
   width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
   border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(31,122,224,.35);
 }
 .pos-marker .arrow {
-  position: absolute; width: 0; height: 0; top: -6px;
+  position: absolute; top: -7px; left: 7px; width: 0; height: 0; display: none;
   border-left: 7px solid transparent; border-right: 7px solid transparent;
   border-bottom: 10px solid var(--accent);
 }
+.pos-marker.has-heading .arrow { display: block; }
 
 .controls {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000;
@@ -129,4 +132,50 @@ body {
 }
 .btn.primary { background: var(--accent); color: #fff; border-color: transparent; flex: 2; }
 .btn.primary.pause { background: #f5a524; }
+.btn.danger { color: var(--warn); }
 .btn:disabled { opacity: .45; cursor: default; }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.chip-btn {
+  font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card); color: var(--accent); cursor: pointer;
+}
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 2000;
+  bottom: calc(90px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px);
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+
+body.panel-open { overflow: hidden; }
+.panel {
+  position: fixed; inset: 0; z-index: 1500; overflow-y: auto; background: var(--bg);
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+}
+.panel > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+.panel[hidden] { display: none; }
+.panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.panel-head h2 { flex: 1; font-size: 18px; margin: 0; }
+.panel h3 { font-size: 15px; margin: 22px auto 8px; }
+.panel p { line-height: 1.45; }
+.panel-actions { display: flex; gap: 10px; margin-top: 12px; margin-bottom: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+
+.trip-list { display: flex; flex-direction: column; gap: 10px; }
+.trip-row {
+  text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.trip-date { font-size: 13px; color: var(--muted); }
+.trip-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; font-variant-numeric: tabular-nums; }
+.trip-sum b { font-size: 17px; }
+
+.detail-map { position: relative; height: 300px; overflow: hidden; margin-bottom: 12px; }
+.stat .value.small { font-size: 18px; }
+
+.offline-progress { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.offline-progress progress { flex: 1 1 100%; height: 10px; }
+.area-list { padding-left: 18px; line-height: 1.6; }
