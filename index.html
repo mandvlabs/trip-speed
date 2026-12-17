@@ -84,6 +84,12 @@
       <button class="chip-btn" type="button" data-close>Close</button>
     </header>
     <div id="detailMap" class="detail-map card"></div>
+    <p class="map-credit">Map © OpenFreeMap · OpenMapTiles · OpenStreetMap contributors</p>
+    <div class="charts-card card">
+      <h3 class="chart-heading">Speed / altitude</h3>
+      <p id="chartReadout" class="chart-readout" aria-live="polite"></p>
+      <div id="detailCharts" class="charts"></div>
+    </div>
     <div id="detailStats" class="stats"></div>
     <div class="panel-actions">
       <button id="gpxBtn" class="btn primary" type="button">Export GPX</button>
@@ -116,6 +122,7 @@
   <script src="store.js"></script>
   <script src="map.js"></script>
   <script src="app.js"></script>
+  <script src="charts.js"></script>
   <script src="history.js"></script>
 </body>
 </html>

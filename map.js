@@ -79,14 +79,17 @@ function showRouteMap(container, points) {
     return null;
   }
   const coords = points.map((p) => [p.lon, p.lat]);
-  const m = new maplibregl.Map({ container, style: MAP_STYLE, center: coords[0], zoom: 13, attributionControl: { compact: true } });
+  // Credits are shown as text under this map, so the map keeps only the small ⓘ button.
+  const m = new maplibregl.Map({ container, style: MAP_STYLE, center: coords[0], zoom: 13, attributionControl: false });
+  m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+  m.once('idle', () => container.querySelectorAll('.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show')));
   m.on('load', () => {
     m.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: coords } } });
     m.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#ffffff', 'line-width': 7 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
     m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#1f7ae0', 'line-width': 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
     const b = coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
     m.resize();
-    m.fitBounds(b, { padding: 30, maxZoom: 16, duration: 0 });
+    m.fitBounds(b, { padding: { top: 40, bottom: 40, left: 30, right: 40 }, maxZoom: 16, duration: 0 });
     new maplibregl.Marker({ color: '#1f9d55' }).setLngLat(coords[0]).addTo(m);
     new maplibregl.Marker({ color: '#e5484d' }).setLngLat(coords[coords.length - 1]).addTo(m);
   });

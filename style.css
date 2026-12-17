@@ -154,7 +154,7 @@ body.panel-open { overflow: hidden; }
 .panel > * { max-width: 720px; margin-left: auto; margin-right: auto; }
 .panel[hidden] { display: none; }
 .panel-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.panel-head h2 { flex: 1; font-size: 18px; margin: 0; }
+.panel-head h2 { flex: 1; font-size: 17px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .panel h3 { font-size: 15px; margin: 22px auto 8px; }
 .panel p { line-height: 1.45; }
 .panel-actions { display: flex; gap: 10px; margin-top: 12px; margin-bottom: 12px; }
@@ -170,10 +170,46 @@ body.panel-open { overflow: hidden; }
 .trip-date { font-size: 13px; color: var(--muted); }
 .trip-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; font-variant-numeric: tabular-nums; }
 .trip-sum b { font-size: 17px; }
+.trip-speeds { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-.detail-map { position: relative; height: 300px; overflow: hidden; margin-bottom: 12px; }
+.detail-map { position: relative; height: 300px; overflow: hidden; }
+.map-credit { font-size: 11px; color: var(--muted); margin: 4px 4px 12px; }
 .stat .value.small { font-size: 18px; }
 
 .offline-progress { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .offline-progress progress { flex: 1 1 100%; height: 10px; }
 .area-list { padding-left: 18px; line-height: 1.6; }
+
+/* ---- Trip chart: Speed / altitude, dual axis ---- */
+.charts-card {
+  --series-speed: #257de0;
+  --series-alt: #f47230;
+  padding: 10px 8px 10px; margin-bottom: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  .charts-card { --series-speed: #338ced; --series-alt: #e76624; }
+}
+.panel h3.chart-heading { font-size: 16px; font-weight: 650; margin: 2px 6px 4px; }
+.chart-readout { margin: 0 6px 4px; font-size: 13px; min-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chart-readout b { color: var(--text); }
+.chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.chart .grid { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .baseline { stroke: var(--series-speed); stroke-width: 1.5; }
+.chart .axis-label { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .axis-label.speed { fill: var(--series-speed); }
+.chart .axis-label.alt { fill: var(--series-alt); }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.speed { stroke: var(--series-speed); }
+.chart .line.alt { stroke: var(--series-alt); }
+.chart .hair { stroke: var(--text); stroke-width: 1; opacity: .5; }
+.chart .hair-dot { stroke: var(--card); stroke-width: 2; }
+.chart .hair-dot.speed { fill: var(--series-speed); }
+.chart .hair-dot.alt { fill: var(--series-alt); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 6px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.chart-legend .sw.speed { background: var(--series-speed); }
+.chart-legend .sw.alt { background: var(--series-alt); }
+.route-spot {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--text);
+  border: 3px solid var(--card); box-shadow: 0 0 0 1px rgba(0,0,0,.25);
+}

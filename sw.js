@@ -3,11 +3,11 @@
 //  - Map data from OpenFreeMap: map tiles, fonts and icons are cached the first time
 //    they load (cache first), so areas you have viewed or downloaded work offline.
 //    Map style files are network first, so map updates still arrive when online.
-const SHELL_CACHE = 'trip-speed-v6';
+const SHELL_CACHE = 'trip-speed-v9';
 const TILE_CACHE = 'ofm-tiles';   // must match map.js
 const MAP_HOST = 'tiles.openfreemap.org';
 const SHELL = [
-  './', 'index.html', 'style.css', 'store.js', 'map.js', 'app.js', 'history.js',
+  './', 'index.html', 'style.css', 'store.js', 'map.js', 'app.js', 'charts.js', 'history.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js',

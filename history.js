@@ -4,6 +4,10 @@
 const fmtDate = (ms) => new Date(ms).toLocaleString(undefined, {
   weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
+const fmtTime = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+// Short title for the detail screen, e.g. "Wed, 16 Dec · 08:12".
+const fmtTitle = (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + fmtTime(ms);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function openPanel(id) {
@@ -31,10 +35,9 @@ async function showTrips() {
       <span class="trip-date">${esc(fmtDate(t.startedAt))}</span>
       <span class="trip-sum">
         <b>${(t.distanceM / 1000).toFixed(2)} km</b>
-        <span>${fmtDuration(t.movingMs)}</span>
-        <span>avg ${t.avgKmh.toFixed(1)}</span>
-        <span>max ${t.maxKmh.toFixed(1)} km/h</span>
+        <span>${fmtDuration(t.movingMs)} moving</span>
       </span>
+      <span class="trip-speeds">avg ${t.avgKmh.toFixed(1)} km/h · max ${t.maxKmh.toFixed(1)} km/h</span>
     </button>`).join('');
   list.querySelectorAll('.trip-row').forEach((b) => b.addEventListener('click', () => showTrip(Number(b.dataset.id))));
 }
@@ -47,7 +50,7 @@ async function showTrip(id) {
   if (!t) return;
   detailTrip = t;
   openPanel('tripDetail');
-  document.getElementById('detailTitle').textContent = fmtDate(t.startedAt);
+  document.getElementById('detailTitle').textContent = fmtTitle(t.startedAt);
   const alts = t.points.map((p) => p.alt).filter((a) => a != null);
   const rows = [
     ['Distance', `${(t.distanceM / 1000).toFixed(2)} km`],
@@ -55,9 +58,9 @@ async function showTrip(id) {
     ['Max speed', `${t.maxKmh.toFixed(1)} km/h`],
     ['Moving time', fmtDuration(t.movingMs)],
     ['Total time', fmtDuration(t.totalMs)],
-    ['Ended', fmtDate(t.endedAt)],
+    ['Stopped time', fmtDuration(Math.max(0, t.totalMs - t.movingMs))],
+    ['Ended', sameDay(t.startedAt, t.endedAt) ? fmtTime(t.endedAt) : fmtTitle(t.endedAt)],
     ['Altitude', alts.length ? `${Math.round(Math.min(...alts))}–${Math.round(Math.max(...alts))} m` : '—'],
-    ['Route points', String(t.points.length)],
   ];
   document.getElementById('detailStats').innerHTML =
     rows.map(([k, v]) => `<div class="stat card"><span class="label">${k}</span><span class="value small">${esc(v)}</span></div>`).join('');
@@ -65,6 +68,18 @@ async function showTrip(id) {
   const mapEl = document.getElementById('detailMap');
   mapEl.innerHTML = '';
   detailMap = showRouteMap(mapEl, t.points);
+  const m = detailMap;
+  let spot = null;
+  TripCharts.draw(document.getElementById('detailCharts'), document.getElementById('chartReadout'), t, (p) => {
+    // Show where on the route the touched moment was.
+    if (!m || !window.maplibregl) return;
+    if (!p) { if (spot) { spot.remove(); spot = null; } return; }
+    if (!spot) {
+      const dotEl = document.createElement('div');
+      dotEl.className = 'route-spot';
+      spot = new maplibregl.Marker({ element: dotEl }).setLngLat([p.lon, p.lat]).addTo(m);
+    } else spot.setLngLat([p.lon, p.lat]);
+  });
 }
 
 function tripToGpx(t) {
