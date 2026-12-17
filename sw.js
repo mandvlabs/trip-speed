@@ -6,7 +6,7 @@
 //    offline, a tile from an older map version is used instead of a blank map.
 //    Map style files are network first, so map updates still arrive when online.
 importScripts('tilecache.js');
-const SHELL_CACHE = 'trip-speed-v10';
+const SHELL_CACHE = 'trip-speed-v11';
 const TILE_CACHE = TileCache.NAME;
 const MAP_HOST = 'tiles.openfreemap.org';
 const SHELL = [

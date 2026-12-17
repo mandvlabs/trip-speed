@@ -64,7 +64,9 @@
     <div class="map-card card">
       <div id="map"></div>
       <div id="offlineBadge" class="offline-badge" hidden></div>
-      <button id="offlineBtn" class="map-btn offline" type="button" title="Offline maps">⤓</button>
+      <button id="offlineBtn" class="map-btn offline" type="button" title="Offline maps" aria-label="Offline maps: download this area">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 8.5 4l7 2.5L21 4v8"/><path d="M3 6.5V20l5.5-2.5 4 1.5"/><path d="M8.5 4v13.5"/><path d="M15.5 6.5V11"/><path d="M18 14v7"/><path d="M15 18l3 3 3-3"/></svg>
+      </button>
       <button id="recenterBtn" class="map-btn recenter" type="button" title="Follow my position">◎</button>
     </div>
   </section>

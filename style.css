@@ -102,7 +102,7 @@ body {
   box-shadow: 0 2px 8px rgba(0,0,0,.2);
 }
 .map-btn.recenter { bottom: 56px; }
-.map-btn.offline { bottom: 110px; font-size: 20px; }
+.map-btn.offline { bottom: 110px; display: grid; place-items: center; }
 .map-btn.recenter.following { background: var(--accent); color: #fff; }
 .map-msg { padding: 16px; color: var(--muted); }
 
