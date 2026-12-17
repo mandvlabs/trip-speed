@@ -3,7 +3,7 @@
 //  - Map data from OpenFreeMap: map tiles, fonts and icons are cached the first time
 //    they load (cache first), so areas you have viewed or downloaded work offline.
 //    Map style files are network first, so map updates still arrive when online.
-const SHELL_CACHE = 'trip-speed-v5';
+const SHELL_CACHE = 'trip-speed-v6';
 const TILE_CACHE = 'ofm-tiles';   // must match map.js
 const MAP_HOST = 'tiles.openfreemap.org';
 const SHELL = [
